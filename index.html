@@ -4525,7 +4525,7 @@ salvarUsuarioClick = async function(){
     if (!uid) { alert("Conta criada, mas aguardando confirmação de e-mail. Avise a pessoa para confirmar e depois cadastre de novo aqui."); return; }
     await onlineFetch("/rest/v1/perfis",{method:"POST",headers:onlineHeaders({"Prefer":"return=minimal"}),
       body:JSON.stringify({id:uid,nome:nome,papel:papel,email:email,
-        whatsapp:document.getElementById("usrTelefone").value.trim()||null,
+        email:document.getElementById("usrEmail").value.trim().toLowerCase(),whatsapp:document.getElementById("usrTelefone").value.trim()||null,
         cidades:parseCidades(document.getElementById("usrCidade").value),ativo:true})});
     await __salvarUsuarioOriginal();
     mostrarSenhaTemporaria(nome,email,temp);
@@ -4711,6 +4711,47 @@ limparFormUsuario = function(){
   __limparFormOriginal();
   document.getElementById("usrEmail").readOnly=false;
   ajustarCamposUsuario();
+};
+
+// administrador troca email e senha de qualquer usuario (via funcao segura no servidor)
+(function(){
+  var email=document.getElementById("usrEmail");
+  if (email && !document.getElementById("usrNovaSenha")) {
+    var rot=document.createElement("label"); rot.id="rotuloNovaSenha"; rot.innerText="Nova senha (só se for trocar)";
+    rot.style.marginTop="12px";
+    var campo=document.createElement("input"); campo.id="usrNovaSenha"; campo.type="text";
+    campo.placeholder="Deixe em branco para manter";
+    email.parentNode.insertBefore(rot,email.nextSibling);
+    rot.parentNode.insertBefore(campo,rot.nextSibling);
+  }
+})();
+var __editarOnlineOriginal = editarUsuarioOnline;
+editarUsuarioOnline = function(id){
+  __editarOnlineOriginal(id);
+  document.getElementById("usrEmail").readOnly=false;
+  var campo=document.getElementById("usrNovaSenha"); if(campo) campo.value="";
+  var nota=document.getElementById("notaFormUsuario");
+  if (nota) nota.innerText="Editando tudo: nome, perfil, e-mail, WhatsApp, cidades e senha. Nova senha só se preencher.";
+};
+var __salvarLoginOriginal = salvarUsuarioClick;
+salvarUsuarioClick = async function(){
+  var editando=document.getElementById("usrEditandoId").value;
+  if (editando.indexOf("online:")!==0) { await __salvarLoginOriginal(); return; }
+  var id=editando.slice(7);
+  var alvo=__equipeOnline.filter(function(x){ return String(x.id)===String(id); })[0];
+  var emailNovo=document.getElementById("usrEmail").value.trim().toLowerCase();
+  var senhaNova=(document.getElementById("usrNovaSenha")||{}).value || "";
+  var trocouEmail = alvo && emailNovo && emailNovo!==String(alvo.email||"").toLowerCase();
+  if (trocouEmail || senhaNova) {
+    try {
+      var resp=await fetch(SUPABASE_URL+"/functions/v1/admin-usuarios",{method:"POST",
+        headers:onlineHeaders({"Content-Type":"application/json"}),
+        body:JSON.stringify({id:id,email:trocouEmail?emailNovo:null,senha:senhaNova||null})});
+      var dados=await resp.json().catch(function(){ return {}; });
+      if (!resp.ok) { alert("Não consegui trocar login/senha: "+(dados.erro||resp.status)); return; }
+    } catch(e){ alert("Não consegui trocar login/senha: "+e.message); return; }
+  }
+  await __salvarLoginOriginal();
 };
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
