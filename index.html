@@ -172,6 +172,18 @@
   #dashboardInicio>div>div:active{transform:scale(.97)}
   #dashboardInicio .nota{font-size:12.5px}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* inicial so informacao: acoes vivem no menu de baixo */
+  #barraUsuario{display:none!important}
+  #abaInicio section>div:first-of-type{display:none!important}
+  #tabPrecos,#tabParametros,#tabUsuarios{display:none!important}
+  #menuPrincipal button{font-size:12px;padding:9px 6px}
+  #menuPrincipal button .ic{font-size:21px}
+  #folhaMais{position:fixed;inset:0;background:rgba(1,28,66,.45);z-index:950;display:none;align-items:flex-end}
+  #folhaMais.aberta{display:flex}
+  #folhaMais .cartao{background:#fff;width:100%;max-width:760px;margin:0 auto;border-radius:24px 24px 0 0;padding:14px 20px calc(18px + env(safe-area-inset-bottom));animation:entrarTela .3s ease both}
+  #folhaMais button{display:block;width:100%;text-align:left;background:transparent;color:#1c2b3a;border:0;border-bottom:1px solid #e7eef6;border-radius:0;padding:16px 4px;margin:0;font-size:16px;font-weight:600}
+  #folhaMais button:last-child{border-bottom:0;color:#c0392b}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:8px;border-bottom:1px solid #e3ebf4;text-align:left;vertical-align:middle}
 </style>
@@ -4553,6 +4565,60 @@ trocarAba = function(aba){
   if (el){ el.classList.remove("tela-entrando"); void el.offsetWidth; el.classList.add("tela-entrando"); }
   window.scrollTo({top:0,behavior:"smooth"});
 };
+
+function ehAdministrador(){ return ehAdminSistema(); }
+// menu de baixo completo: 5 itens + folha "Mais"; inicial abre sempre na pagina inicial
+(function(){
+  var menu=document.getElementById("menuPrincipal");
+  if (menu && !document.getElementById("tabMais")) {
+    var b=document.createElement("button"); b.id="tabMais"; b.type="button";
+    b.innerHTML='<span class="ic">\u2630</span>Mais';
+    b.onclick=abrirFolhaMais; menu.appendChild(b);
+  }
+  var sim=document.getElementById("tabSimulador");
+  if (sim) sim.onclick=function(){ abrirGuia(); };
+  var folha=document.createElement("div"); folha.id="folhaMais";
+  folha.innerHTML='<div class="cartao">'+
+    '<button type="button" data-acao="formulario">Formulário completo</button>'+
+    '<button type="button" data-acao="precos" data-papel="admin">Preços de Link</button>'+
+    '<button type="button" data-acao="parametros" data-papel="administrador">Fiscal e Catálogo</button>'+
+    '<button type="button" data-acao="usuarios" data-papel="administrador">Central de Usuários</button>'+
+    '<button type="button" data-acao="perfil">Meu perfil</button>'+
+    '<button type="button" data-acao="senha">Trocar minha senha</button>'+
+    '<button type="button" data-acao="sair">Sair</button></div>';
+  document.body.appendChild(folha);
+  folha.addEventListener("click",function(ev){ if(ev.target===folha) fecharFolhaMais(); });
+  folha.querySelectorAll("button").forEach(function(btn){
+    btn.onclick=function(){
+      fecharFolhaMais();
+      var a=btn.getAttribute("data-acao");
+      if (a==="formulario") trocarAba("simulador");
+      else if (a==="perfil") abrirMeuPerfil(false);
+      else if (a==="senha") trocarMinhaSenhaOnline();
+      else if (a==="sair") sairClick();
+      else trocarAba(a);
+    };
+  });
+})();
+function abrirFolhaMais(){
+  document.querySelectorAll("#folhaMais [data-papel]").forEach(function(btn){
+    var papel=btn.getAttribute("data-papel");
+    btn.style.display = (papel==="admin" ? ehAdmin() : ehAdministrador()) ? "" : "none";
+  });
+  document.getElementById("folhaMais").classList.add("aberta");
+}
+function fecharFolhaMais(){ document.getElementById("folhaMais").classList.remove("aberta"); }
+atualizarBadgeViabilidades = function(){
+  var tab=document.getElementById("tabViabilidades"); if(!tab) return;
+  var n=viabPendentes();
+  tab.innerHTML='<span class="ic">\u2713</span>Viabilidades'+(n?' <b style="background:#e5b934;color:#012a60;border-radius:99px;padding:0 6px">'+n+"</b>":"");
+};
+var __entrarHome = entrarNoApp;
+entrarNoApp = function(u){
+  __entrarHome(u);
+  setTimeout(function(){ trocarAba(ehAnalista() ? "viabilidades" : "inicio"); atualizarBadgeViabilidades(); }, 60);
+};
+if (USUARIO_ATUAL) setTimeout(function(){ trocarAba(ehAnalista() ? "viabilidades" : "inicio"); }, 60);
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
