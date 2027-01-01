@@ -155,6 +155,23 @@
   #passoSimuladorNome{font-size:13px;font-weight:700;color:#012a60;white-space:nowrap}
   #navSimulador{display:flex;gap:10px;margin-top:4px}
   #navSimulador button{flex:1;margin:0;padding:15px;border-radius:16px}
+
+  /* fluido: transicoes suaves, pouco texto, dashboard primeiro */
+  html{scroll-behavior:smooth}
+  button,.chip,input,select,textarea,#menuPrincipal button{transition:all .22s ease}
+  button:active,.chip:active{transform:scale(.97)}
+  @keyframes entrarTela{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .tela-entrando{animation:entrarTela .34s cubic-bezier(.22,.9,.3,1) both}
+  section{animation:entrarTela .34s cubic-bezier(.22,.9,.3,1) both}
+  #abaInicio section{display:flex;flex-direction:column}
+  #abaInicio h2{order:0}
+  #dashboardInicio{order:1;margin:6px 0 10px!important}
+  #abaInicio section>div:first-of-type{order:2}
+  #dashboardInicio>div{gap:12px!important}
+  #dashboardInicio>div>div{border:0!important;border-radius:20px!important;padding:18px!important;background:linear-gradient(160deg,#ffffff,#f2f6fb)!important;box-shadow:0 8px 22px rgba(1,42,96,.09);transition:transform .22s ease,box-shadow .22s ease}
+  #dashboardInicio>div>div:active{transform:scale(.97)}
+  #dashboardInicio .nota{font-size:12.5px}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:8px;border-bottom:1px solid #e3ebf4;text-align:left;vertical-align:middle}
 </style>
@@ -246,7 +263,7 @@
 
   <div id="abaInicio">
     <section style="text-align:center;padding:28px 18px">
-      <h2 style="border:0;padding:0">O que você quer fazer?</h2>
+      <h2 style="border:0;padding:0">Início</h2>
       <div style="display:grid;gap:10px;max-width:420px;margin:18px auto 0">
         <button onclick="abrirGuia()" style="font-size:17px;padding:16px">▶ Simulação guiada</button>
         <button class="secundario" onclick="trocarAba('simulador')" style="padding:14px">Formulário completo</button>
@@ -4134,13 +4151,13 @@ function renderDashboardInicio(){
   var aguardando = viabPendentes();
   el.innerHTML =
     "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px'>" +
-    cartaoDash("Viabilidades aguardando você", aguardando,
+    cartaoDash("Aguardando você", aguardando,
       viabAbertas.length + " aberta(s) no total", aguardando ? "#c0392b" : "#003492", "viabilidades") +
-    cartaoDash("Viabilidades atrasadas", viabAtrasadas.length,
-      "passaram do prazo da etapa", viabAtrasadas.length ? "#c0392b" : "#1e8449", "viabilidades") +
-    cartaoDash("Propostas em negociação", emNegociacao.length,
+    cartaoDash("Atrasadas", viabAtrasadas.length,
+      "fora do prazo", viabAtrasadas.length ? "#c0392b" : "#1e8449", "viabilidades") +
+    cartaoDash("Em negociação", emNegociacao.length,
       aprovadas.length + " aprovada(s)/instalada(s)", "#003492", "salvas") +
-    cartaoDash("Propostas vencendo/vencidas", vencendo.length + vencidas.length,
+    cartaoDash("Vencendo", vencendo.length + vencidas.length,
       vencidas.length + " vencida(s) · " + vencendo.length + " vencendo em 2 dias",
       (vencidas.length || vencendo.length) ? "#b7791f" : "#1e8449", "salvas") +
     "</div>" +
@@ -4526,6 +4543,16 @@ async function carregarEquipeOnline(){
 }
 var __trocarAbaCentral = trocarAba;
 trocarAba = function(aba){ __trocarAbaCentral(aba); if (aba==="usuarios") { ajustarCamposUsuario(); carregarEquipeOnline(); } };
+
+// transicao entre telas
+var __trocarAbaFluido = trocarAba;
+trocarAba = function(aba){
+  __trocarAbaFluido(aba);
+  var mapa={inicio:"abaInicio",simulador:"abaSimulador",salvas:"abaSalvas",viabilidades:"abaViabilidades",precos:"abaPrecos",parametros:"abaParametros",usuarios:"abaUsuarios"};
+  var el=document.getElementById(mapa[aba]||"");
+  if (el){ el.classList.remove("tela-entrando"); void el.offsetWidth; el.classList.add("tela-entrando"); }
+  window.scrollTo({top:0,behavior:"smooth"});
+};
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
