@@ -84,9 +84,50 @@
   .etapa.feita { color:#003492; } .etapa.feita .bola { background:#003492; color:#fff; }
   .etapa.atual { color:#7a5410; font-weight:bold; } .etapa.atual .bola { background:#e5b934; color:#012a60; }
   .etapa.erro { color:#c0392b; font-weight:bold; } .etapa.erro .bola { background:#c0392b; color:#fff; }
+
+  *{box-sizing:border-box}
+  body{background:#eef2f7;color:#1c2b3a;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+  header{padding:12px 16px;border-bottom:3px solid var(--amarelo)}
+  header h1{font-size:19px;margin:0;letter-spacing:.2px}
+  header p{display:none}
+  .banner{display:none}
+  main{max-width:760px;margin:0 auto;padding:12px}
+  section{background:#fff;border:1px solid #dbe4ef;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(1,42,96,.06)}
+  h2{font-size:18px;color:#012a60;border-bottom:2px solid var(--amarelo);padding-bottom:8px;margin:0 0 14px}
+  label{display:block;font-size:13px;font-weight:600;color:#43586e;margin:0 0 6px}
+  input,select,textarea{width:100%;height:46px;padding:10px 12px;border:1.5px solid #c9d6e6;border-radius:12px;font-size:15px;background:#fff}
+  textarea{height:auto;min-height:76px}
+  input:focus,select:focus,textarea:focus{outline:2px solid #00349233;border-color:#003492}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .grid>div{min-width:0}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  button{background:#003492;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;margin:8px 8px 0 0}
+  button.secundario{background:#fff;color:#003492;border:1.5px solid #003492}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;margin:0;padding:9px 16px;border-radius:999px;background:#fff;color:#003492;border:1.5px solid #c9d6e6;font-size:14px;white-space:nowrap}
+  .tabs button.ativo{background:#003492;color:#fff;border-color:#003492}
+  #barraUsuario{display:flex;align-items:center;gap:8px;max-width:760px;margin:0 auto;padding:10px 12px 0}
+  #usuarioAtualTexto{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+  #barraUsuario button{margin:0;padding:7px 12px;font-size:13px;border-radius:999px;flex:0 0 auto}
+  .nota{font-size:13px;color:#5b7186;line-height:1.45}
+
+  /* topo luxuoso e simples: faixa azul-marinho, fio dourado, menu limpo */
+  header{background:linear-gradient(135deg,#011c42 0%,#012a60 55%,#003492 100%);padding:18px 20px 14px;border-bottom:0;text-align:center}
+  header h1{font-size:22px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#fff}
+  header h1::after{content:"";display:block;width:56px;height:3px;margin:10px auto 0;border-radius:99px;background:linear-gradient(90deg,#b98a1c,#e5b934,#f3d67c)}
+  #barraUsuario{background:linear-gradient(135deg,#011c42,#012a60);max-width:none;margin:0;padding:0 16px 14px;color:#dbe7f7;justify-content:center}
+  #usuarioAtualTexto{flex:0 1 auto;color:#dbe7f7;font-size:13px;letter-spacing:.4px}
+  #barraUsuario button{background:transparent;color:#f3d67c;border:1px solid #e5b93488;padding:6px 14px;font-size:12.5px;letter-spacing:.6px;text-transform:uppercase}
+  #barraUsuario button:active{background:#e5b934;color:#012a60}
+  .tabs{background:#fff;border:1px solid #e2eaf4;border-radius:999px;box-shadow:0 6px 18px rgba(1,42,96,.10);padding:6px;gap:2px;margin:14px 0}
+  .tabs button{border:0;background:transparent;color:#43586e;padding:9px 15px;font-size:13.5px;font-weight:600;letter-spacing:.2px}
+  .tabs button.ativo{background:linear-gradient(135deg,#012a60,#003492);color:#f3d67c;box-shadow:0 3px 10px rgba(1,42,96,.28)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid #e3ebf4;text-align:left;vertical-align:middle}
 </style>
 <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#003492">
+<meta name="theme-color" content="#012a60">
 </head>
 <body>
 
@@ -154,9 +195,9 @@
   <div id="barraUsuario" style="display:none;max-width:1080px;margin:0 auto;padding:10px 16px 0">
     <img id="avatarAtual" alt="" style="display:none;width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;border:2px solid #e5b934">
     <span id="usuarioAtualTexto" style="font-weight:bold;color:#003492"></span>
-    <button class="secundario" type="button" onclick="abrirMeuPerfil(false)" style="padding:6px 12px;font-size:13px">Meu perfil</button>
-    <button class="secundario" type="button" onclick="trocarMeuPin()" style="padding:6px 12px;font-size:13px">Trocar meu PIN</button>
-    <button class="secundario" type="button" onclick="sairClick()" style="padding:6px 12px;font-size:13px">Sair</button>
+    <button class="secundario" type="button" onclick="abrirMeuPerfil(false)">Perfil</button>
+    <button class="secundario" type="button" onclick="trocarMinhaSenhaOnline()">Senha</button>
+    <button class="secundario" type="button" onclick="sairClick()">Sair</button>
   </div>
 <main>
   <div class="banner">30 ANOS CONECTANDO VOCÊ AO MUNDO</div>
@@ -396,7 +437,9 @@
   <div id="abaUsuarios" style="display:none">
   <section>
     <h2>Central de Usuários</h2>
-    <p class="nota">Somente Administrador. Cada um na sua área: <b>Vendedor</b> cadastra solicitação de viabilidade e acompanha as dele; <b>Analista</b> diz se tem viabilidade; <b>Gestor</b> precifica; <b>Administrador e Gestor veem tudo</b>. Desativar bloqueia o login sem apagar o histórico.</p>
+    <p class="nota">Quem entra no app e em qual área. Desativar bloqueia o acesso sem apagar o histórico.</p>
+    <button type="button" onclick="var f=document.getElementById('formUsuario');f.style.display=f.style.display==='none'?'':'none'">+ Novo usuário</button>
+    <div id="formUsuario" style="display:none;margin-top:14px">
     <div class="grid">
       <div><label>Nome</label><input id="usrNome" placeholder="Ex.: Maria Silva"></div>
       <div><label>Usuário (login)</label><input id="usrLogin" placeholder="Ex.: maria"></div>
@@ -406,11 +449,12 @@
       <div><label>E-mail</label><input id="usrEmail" type="email" placeholder="vendedor@wkve.com.br"></div>
       <div><label>Cidades de atuação (separadas por vírgula)</label><input id="usrCidade" placeholder="Ex.: Governador Valadares, Ipatinga, Teófilo Otoni"></div>
     </div>
-    <p class="nota">Foto e dados básicos: o vendedor completa no primeiro acesso dele. Você também pode preencher telefone, e-mail e cidade aqui no cadastro.</p>
+    <p class="nota">Foto e dados básicos: o vendedor completa no primeiro acesso dele.</p>
     <input id="usrEditandoId" type="hidden">
     <button onclick="salvarUsuarioClick()">Salvar usuário</button>
-    <button class="secundario" onclick="limparFormUsuario()">Cancelar edição</button>
-    <div id="listaUsuarios"></div>
+    <button class="secundario" onclick="limparFormUsuario()">Cancelar</button>
+    </div>
+    <div id="listaUsuarios" style="margin-top:16px"></div>
   </section>
   </div>
 
