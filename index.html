@@ -134,6 +134,27 @@
   #menuPrincipal button .ic{font-size:19px;line-height:1;color:#e5b934}
   #menuPrincipal button.ativo{background:rgba(229,185,52,.16);color:#fff;box-shadow:inset 0 0 0 1px #e5b93466}
   #menuPrincipal button.ativo .ic{color:#f3d67c}
+
+  /* logica Nubank: uma coisa por tela, lista limpa, sem despejo de menus */
+  header{padding:16px 20px 6px;text-align:left}
+  header h1{font-size:17px;letter-spacing:2px}
+  header h1::after{margin:8px 0 0;width:40px}
+  #barraUsuario{justify-content:flex-start;padding:4px 20px 16px}
+  #menuSecoes{display:none!important}
+  #abaInicio section{text-align:left!important;padding:20px 18px}
+  #abaInicio h2{border:0;font-size:21px;margin-bottom:4px}
+  #abaInicio section>div:first-of-type{max-width:none!important;margin:14px 0 0!important;gap:0!important}
+  #abaInicio button{width:100%;margin:0;text-align:left;border-radius:16px}
+  #abaInicio button.secundario{border:0;border-bottom:1px solid #e7eef6;border-radius:0;padding:17px 6px!important;font-size:16px;color:#1c2b3a;font-weight:600;position:relative;background:transparent}
+  #abaInicio button.secundario::after{content:"a";position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:24px;color:#9db2c8}
+  #passosSimulador{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+  #passosSimulador .pontos{display:flex;gap:6px;flex:1}
+  #passosSimulador .ponto{height:5px;flex:1;border-radius:99px;background:#d7e2ef}
+  #passosSimulador .ponto.feito{background:#e5b934}
+  #passosSimulador .ponto.atual{background:#003492}
+  #passoSimuladorNome{font-size:13px;font-weight:700;color:#012a60;white-space:nowrap}
+  #navSimulador{display:flex;gap:10px;margin-top:4px}
+  #navSimulador button{flex:1;margin:0;padding:15px;border-radius:16px}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:8px;border-bottom:1px solid #e3ebf4;text-align:left;vertical-align:middle}
 </style>
@@ -188,7 +209,7 @@
       <p class="nota" style="margin:0 0 16px">WKVE Telecom · 30 anos conectando você ao mundo</p>
       <h2 id="loginTitulo" style="border:0;padding:0">Entrar</h2>
       <p id="loginAjuda" class="nota"></p>
-      <div id="campoLoginNome" style="display:none"><label>Seu nome</label><input id="loginNome" placeholder="Ex.: Douglas Guedes"></div>
+      <div id="campoLoginNome" style="display:none"><label>Seu nome</label><input id="loginNome" placeholder="Seu nome"></div>
       <label>Usuário (login)</label><input id="loginUsuario" autocomplete="username" placeholder="Ex.: douglas">
       <label>PIN (4 a 6 dígitos)</label><input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">
       <div id="campoLoginPin2" style="display:none"><label>Repita o PIN</label><input id="loginPin2" type="password" inputmode="numeric" placeholder="••••"></div>
@@ -265,20 +286,20 @@
     <h2>1 · Informações sobre o projeto</h2>
     <button class="secundario" type="button" id="botaoAvancado" onclick="alternarAvancado()" style="margin:0 0 8px">Mostrar mais opções</button>
     <div class="grid">
-      <div><label>Cliente</label><input id="cliente" value="Empresa Exemplo Ltda."></div>
+      <div><label>Cliente</label><input id="cliente" placeholder="Nome do cliente"></div>
       <div><label>Vendedor</label><input id="vendedor"></div>
-      <div><label>Rua / logradouro</label><input id="rua" placeholder="Ex.: Rua João Pinheiro"></div>
+      <div><label>Rua / logradouro</label><input id="rua" placeholder="Rua / avenida"></div>
       <div><label>Número</label><input id="numero" placeholder="Ex.: 599"></div>
       <div><label>Bairro</label><input id="bairro" placeholder="Ex.: Esplanada"></div>
-      <div><label>CEP</label><input id="cep" placeholder="Ex.: 35020-270"></div>
+      <div><label>CEP</label><input id="cep" placeholder="00000-000"></div>
       <div><label>Cidade</label><input id="cidade" placeholder="Ex.: Governador Valadares"></div>
       <div><label>Estado</label><select id="estado"><option>MG</option><option>PA</option><option>Outro</option></select></div>
       <div><label>E-mail do cliente</label><input id="emailCliente" type="email" placeholder="cliente@empresa.com.br"></div>
       <div><label>Telefone do cliente (WhatsApp)</label><input id="telefoneCliente" type="tel" placeholder="(31) 99999-9999"></div>
       <div><label>Custo mensal de operação (R$)</label><input id="custoOperacaoMensal" type="number" step="0.01" value="0" placeholder="0,00 — trânsito/backbone/NOC"></div>
       <div><label>Data da proposta</label><input id="dataProposta" type="date"></div>
-      <div><label>Latitude</label><input id="latitude" placeholder="Ex.: -18,854072"></div>
-      <div><label>Longitude</label><input id="longitude" placeholder="Ex.: -41,941471"></div>
+      <div><label>Latitude</label><input id="latitude" placeholder="Latitude"></div>
+      <div><label>Longitude</label><input id="longitude" placeholder="Longitude"></div>
       <div><label>Buscar no Google Maps</label><button class="secundario" type="button" onclick="buscarEnderecoCliente()">Buscar endereço e marcar coordenada</button></div>
       <div><label>Tipo de cliente</label><select id="tipoCliente"><option>Empresa</option><option>Órgão público</option><option>Provedor (revenda)</option></select></div>
       <div><label>Produto</label><select id="produto"></select></div>
@@ -408,7 +429,7 @@
   <section>
     <h2>Negociações salvas</h2>
     <div class="grid">
-      <div><label>Buscar (cliente / produto)</label><input id="filtroSalvas" oninput="carregarSalvas()" placeholder="Ex.: Empresa Exemplo"></div>
+      <div><label>Buscar (cliente / produto)</label><input id="filtroSalvas" oninput="carregarSalvas()" placeholder="Buscar cliente"></div>
       <div><label>Status</label><select id="filtroStatus" onchange="carregarSalvas()"><option value="">Todos</option><option>em negociação</option><option>aprovado</option><option>perdido</option><option>instalado</option></select></div>
     </div>
     <div id="blocoFiltroVendedor" style="display:none"><label>Vendedor (Admin vê todos)</label><select id="filtroVendedor" onchange="carregarSalvas()"><option value="">Todos os vendedores</option></select></div>
@@ -1561,7 +1582,7 @@ function testarExemplo() {
   return r;
 }
 function exemploPadrao() {
-  return { cliente: "Empresa Exemplo Ltda.", produto: "Link Dedicado IP",
+  return { cliente: "", produto: "Link Dedicado IP",
     velocidade: 300, tecnologia: "Fibra óptica", topologia: "PTP",
     local: "Urbano — fibra pronta", distanciaKm: 0.3, prazo: 24,
     tipoCliente: "Empresa", sla: "Padrão", desconto: 0,
@@ -2667,7 +2688,7 @@ function renderGuia(){
   document.getElementById("guiaAvancar").innerText =
     GUIA_PASSO === GUIA_TOTAL - 1 ? "Calcular ✓" : (GUIA_PASSO >= GUIA_TOTAL ? "Nova simulação guiada" : "Avançar →");
   if (GUIA_PASSO === 0) {
-    c.innerHTML = "<label>Nome do cliente</label><input id='gCliente' value=\"" + GUIA.cliente.replace(/"/g, "&quot;") + "\" placeholder='Ex.: Empresa Exemplo Ltda.'>" +
+    c.innerHTML = "<label>Nome do cliente</label><input id='gCliente' value=\"" + GUIA.cliente.replace(/"/g, "&quot;") + "\" placeholder='Nome do cliente'>" +
       "<label>WhatsApp do cliente (opcional)</label><input id='gTelefone' type='tel' value=\"" + GUIA.telefoneCliente + "\" placeholder='(33) 99999-9999'>" +
       "<div class='grid'><div><label>Cidade</label><input id='gCidade' value=\"" + GUIA.cidade.replace(/"/g, "&quot;") + "\" placeholder='Governador Valadares'></div>" +
       "<div><label>Estado</label><select id='gEstado'><option" + (GUIA.estado === "MG" ? " selected" : "") + ">MG</option><option" + (GUIA.estado === "PA" ? " selected" : "") + ">PA</option><option" + (GUIA.estado === "Outro" ? " selected" : "") + ">Outro</option></select></div></div>";
@@ -4293,7 +4314,7 @@ mostrarTelaLogin = function(){
   if (rotulos[2]) rotulos[2].innerText = "Senha";
   document.getElementById("loginPin").type = "password";
   document.getElementById("loginPin").removeAttribute("inputmode");
-  document.getElementById("loginUsuario").placeholder = "Ex.: douglassguedes@gmail.com";
+  document.getElementById("loginUsuario").placeholder = "seu@email.com";
   document.getElementById("loginPin").placeholder = "Sua senha";
   document.getElementById("loginErro").innerText = "";
   if (!document.getElementById("linkEsqueciSenha")) {
@@ -4384,6 +4405,46 @@ sairClick = function(){
     alert("Senha definida. Bem-vindo!");
   } catch(e) { alert("Não consegui definir a senha: " + e.message); }
 })();
+
+// simulador em passos (logica Nubank): sem menu de secoes, so progresso + voltar/avancar
+var PASSOS_SIM = [["secProjeto","Projeto"],["secInstalacao","Instalação"],["secComparativo","Comparativo"],["secDre","DRE"],["secProposta","Proposta"],["secPayback","Payback"]];
+(function(){
+  var ancora = document.getElementById("secProjeto");
+  if (!ancora) return;
+  var bar = document.createElement("div"); bar.id = "passosSimulador";
+  bar.innerHTML = '<span id="passoSimuladorNome"></span><div class="pontos">' +
+    PASSOS_SIM.map(function(){ return '<span class="ponto"></span>'; }).join("") + "</div>";
+  ancora.parentNode.insertBefore(bar, ancora);
+  var nav = document.createElement("div"); nav.id = "navSimulador";
+  nav.innerHTML = '<button type="button" class="secundario" id="passoAnterior">Voltar</button>' +
+    '<button type="button" id="passoProximo">Avançar</button>';
+  var ultima = document.getElementById("secPayback");
+  ultima.parentNode.insertBefore(nav, ultima.nextSibling);
+  document.getElementById("passoAnterior").onclick = function(){ passoSimulador(-1); };
+  document.getElementById("passoProximo").onclick = function(){ passoSimulador(1); };
+})();
+function passoSimulador(delta){
+  var i = PASSOS_SIM.findIndex(function(p){ return p[0] === SECAO_ATUAL; });
+  var j = Math.min(PASSOS_SIM.length - 1, Math.max(0, i + delta));
+  trocarSecao(PASSOS_SIM[j][0]);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+var __trocarSecaoOriginal = trocarSecao;
+trocarSecao = function(id){
+  __trocarSecaoOriginal(id);
+  var i = PASSOS_SIM.findIndex(function(p){ return p[0] === id; });
+  var nome = document.getElementById("passoSimuladorNome");
+  if (nome) nome.innerText = (i + 1) + " de " + PASSOS_SIM.length + " · " + PASSOS_SIM[i][1];
+  document.querySelectorAll("#passosSimulador .ponto").forEach(function(ponto, k){
+    ponto.className = "ponto" + (k < i ? " feito" : k === i ? " atual" : "");
+  });
+  var ant = document.getElementById("passoAnterior"), prox = document.getElementById("passoProximo");
+  if (ant) ant.style.visibility = i === 0 ? "hidden" : "";
+  if (prox) prox.innerText = i === PASSOS_SIM.length - 1 ? "Voltar ao início" : "Avançar";
+  if (prox && i === PASSOS_SIM.length - 1) prox.onclick = function(){ trocarAba("inicio"); };
+  else if (prox) prox.onclick = function(){ passoSimulador(1); };
+};
+trocarSecao(SECAO_ATUAL || "secProjeto");
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
