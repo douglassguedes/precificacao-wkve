@@ -4253,7 +4253,7 @@ async function onlinePuxarTudo(){
 var onlineTimers = {};
 function onlineAgendar(chave, fn){
   clearTimeout(onlineTimers[chave]);
-  onlineTimers[chave] = setTimeout(function(){ fn().catch(function(e){ console.warn(chave, e); }); }, 600);
+  onlineTimers[chave] = setTimeout(function(){ fn().catch(function(e){ console.warn(chave, e); avisoSync(); }); }, 600);
 }
 async function onlineEnviarNegociacoes(){
   if (!ONLINE_SESSAO || !USUARIO_ATUAL) return;
@@ -4517,7 +4517,7 @@ salvarUsuarioClick = async function(){
   var perfil=document.getElementById("usrPerfil").value;
   if (!nome || !email || email.indexOf("@")<0) { alert("Informe nome e e-mail válido. O e-mail é o login."); return; }
   var papel = perfil==="admin" ? "administrador" : perfil;
-  var temp = senhaTemporaria();
+  var temp = (document.getElementById("usrNovaSenha")||{}).value || senhaTemporaria();
   try {
     var cadastro = await onlineFetch("/auth/v1/signup",{method:"POST",headers:onlineHeaders(),
       body:JSON.stringify({email:email,password:temp})});
@@ -4822,6 +4822,51 @@ function aplicarModoPerfil(){
 }
 var __entrarModo = entrarNoApp;
 entrarNoApp = function(u){ __entrarModo(u); aplicarModoPerfil(); };
+
+// desativar/reativar usuario + aviso visivel de sincronizacao
+function avisoSync(){
+  var antiga=document.getElementById("faixaSync"); if(antiga) antiga.remove();
+  var faixa=document.createElement("div"); faixa.id="faixaSync";
+  faixa.style.cssText="position:fixed;left:12px;right:12px;top:12px;z-index:970;background:#8a1c1c;color:#fff;border-radius:16px;padding:12px 16px;font-size:14px;box-shadow:0 10px 26px rgba(0,0,0,.3)";
+  faixa.innerText="Não sincronizou. Confira a internet — o que você salvou está neste aparelho e tenta de novo ao salvar outra vez.";
+  document.body.appendChild(faixa);
+  setTimeout(function(){ faixa.remove(); },6000);
+}
+(function(){
+  var form=document.getElementById("formUsuario");
+  if (form && !document.getElementById("botaoAtivoUsuario")) {
+    var b=document.createElement("button"); b.type="button"; b.id="botaoAtivoUsuario";
+    b.className="secundario"; b.style.cssText="width:100%;margin-top:12px;padding:14px;color:#c0392b;border-color:#e5b4b4";
+    b.onclick=alternarAtivoUsuario;
+    form.appendChild(b);
+  }
+})();
+var __editarAtivoOriginal = editarUsuarioOnline;
+editarUsuarioOnline = function(id){
+  __editarAtivoOriginal(id);
+  var alvo=__equipeOnline.filter(function(x){ return String(x.id)===String(id); })[0];
+  var b=document.getElementById("botaoAtivoUsuario");
+  if (b) { b.style.display=""; b.innerText=alvo && alvo.ativo===false ? "Reativar acesso" : "Desativar acesso"; }
+};
+async function alternarAtivoUsuario(){
+  var editando=document.getElementById("usrEditandoId").value;
+  if (editando.indexOf("online:")!==0) return;
+  var id=editando.slice(7);
+  var alvo=__equipeOnline.filter(function(x){ return String(x.id)===String(id); })[0];
+  var novoAtivo = alvo && alvo.ativo===false;
+  if (!novoAtivo && alvo && alvo.papel==="administrador" &&
+      __equipeOnline.filter(function(x){ return x.papel==="administrador" && x.ativo!==false; }).length<=1) {
+    alert("Não dá para desativar o único administrador ativo."); return;
+  }
+  if (!confirm(novoAtivo ? "Reativar o acesso de "+alvo.nome+"?" : "Desativar o acesso de "+alvo.nome+"? O histórico fica.")) return;
+  try {
+    await onlineFetch("/rest/v1/perfis?id=eq."+id,{method:"PATCH",
+      headers:onlineHeaders({"Prefer":"return=minimal"}),body:JSON.stringify({ativo:novoAtivo})});
+    document.getElementById("formUsuario").style.display="none";
+    await carregarEquipeOnline();
+    alert(novoAtivo ? "Acesso reativado." : "Acesso desativado.");
+  } catch(e){ alert("Não consegui: "+e.message); }
+}
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
