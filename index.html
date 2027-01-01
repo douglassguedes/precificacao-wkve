@@ -4320,9 +4320,9 @@ podeVerSimulacao = function(usuario, sim){
 mostrarTelaLogin = function(){
   document.getElementById("telaLogin").style.display = "";
   document.getElementById("barraUsuario").style.display = "none";
-  document.getElementById("loginTitulo").innerText = "Entrar — Precificação WKVE";
+  document.getElementById("loginTitulo").innerText = "Entrar";
   document.getElementById("loginAjuda").innerText =
-    "Entre com o e-mail e a senha cadastrados pelo administrador. As informações são compartilhadas com a equipe.";
+    "Use seu e-mail e senha.";
   document.getElementById("campoLoginNome").style.display = "none";
   document.getElementById("campoLoginPin2").style.display = "none";
   document.getElementById("botaoLogin").innerText = "Entrar";
@@ -4446,9 +4446,9 @@ function passoSimulador(delta){
   trocarSecao(PASSOS_SIM[j][0]);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-var __trocarSecaoOriginal = trocarSecao;
+var __trocarSecaoBase = trocarSecao;
 trocarSecao = function(id){
-  __trocarSecaoOriginal(id);
+  __trocarSecaoBase(id);
   var i = PASSOS_SIM.findIndex(function(p){ return p[0] === id; });
   var nome = document.getElementById("passoSimuladorNome");
   if (nome) nome.innerText = (i + 1) + " de " + PASSOS_SIM.length + " · " + PASSOS_SIM[i][1];
