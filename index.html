@@ -4233,9 +4233,12 @@ mostrarTelaLogin = function(){
   document.getElementById("campoLoginPin2").style.display = "none";
   document.getElementById("botaoLogin").innerText = "Entrar";
   var rotulos = document.querySelectorAll("#telaLogin label");
-  if (rotulos[0]) rotulos[0].innerText = "E-mail";
-  if (rotulos[1]) rotulos[1].innerText = "Senha";
+  if (rotulos[1]) rotulos[1].innerText = "E-mail";
+  if (rotulos[2]) rotulos[2].innerText = "Senha";
   document.getElementById("loginPin").type = "password";
+  document.getElementById("loginPin").removeAttribute("inputmode");
+  document.getElementById("loginUsuario").placeholder = "Ex.: douglassguedes@gmail.com";
+  document.getElementById("loginPin").placeholder = "Sua senha";
   document.getElementById("loginErro").innerText = "";
 };
 entrarClick = async function(){
