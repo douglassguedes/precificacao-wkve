@@ -2329,7 +2329,7 @@ function perfilLabel(perfil){ return perfil === "admin" ? "Administrador" : perf
 
 function mostrarTelaLogin(){
   var primeiro = lerUsuarios().length === 0;
-  document.getElementById("telaLogin").style.display = "";
+  document.getElementById("telaLogin").style.display = "block";
   document.getElementById("barraUsuario").style.display = "none";
   document.getElementById("loginTitulo").innerText = primeiro ? "Criar usuário administrador" : "Entrar";
   document.getElementById("loginAjuda").innerText = primeiro
@@ -4338,7 +4338,7 @@ podeVerSimulacao = function(usuario, sim){
 };
 // tela de login online (e-mail + senha), substitui usuario/PIN local
 mostrarTelaLogin = function(){
-  document.getElementById("telaLogin").style.display = "";
+  document.getElementById("telaLogin").style.display = "block";
   document.getElementById("barraUsuario").style.display = "none";
   document.getElementById("loginTitulo").innerText = "Entrar";
   document.getElementById("loginAjuda").innerText =
@@ -4937,7 +4937,7 @@ voltarAdministrador = function(){
 var __trocarAbaDash = trocarAba;
 trocarAba = function(aba){
   __trocarAbaDash(aba);
-  if (aba==="inicio" && typeof renderInicio==="function") renderInicio();
+  if (aba==="inicio" && typeof renderDashboardInicio==="function") renderDashboardInicio();
 };
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
