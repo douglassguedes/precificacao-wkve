@@ -4528,7 +4528,7 @@ salvarUsuarioClick = async function(){
         whatsapp:document.getElementById("usrTelefone").value.trim()||null,
         cidades:parseCidades(document.getElementById("usrCidade").value),ativo:true})});
     await __salvarUsuarioOriginal();
-    alert("Usuário criado. Passe para "+nome+":\nLogin: "+email+"\nSenha temporária: "+temp+"\nEle troca a senha no menu, em Senha.");
+    mostrarSenhaTemporaria(nome,email,temp);
     carregarEquipeOnline();
   } catch(e) {
     alert(/already|registered|exists/i.test(e.message)
@@ -4619,6 +4619,99 @@ entrarNoApp = function(u){
   setTimeout(function(){ trocarAba(ehAnalista() ? "viabilidades" : "inicio"); atualizarBadgeViabilidades(); }, 60);
 };
 if (USUARIO_ATUAL) setTimeout(function(){ trocarAba(ehAnalista() ? "viabilidades" : "inicio"); }, 60);
+
+// senha temporaria copiavel (alerta nao deixa copiar)
+function mostrarSenhaTemporaria(nome,email,temp){
+  var antiga=document.getElementById("folhaSenha"); if(antiga) antiga.remove();
+  var folha=document.createElement("div"); folha.id="folhaSenha";
+  folha.style.cssText="position:fixed;inset:0;background:rgba(1,28,66,.5);z-index:960;display:flex;align-items:flex-end";
+  folha.innerHTML='<div style="background:#fff;width:100%;max-width:760px;margin:0 auto;border-radius:24px 24px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom))">'+
+    '<h3 style="margin:0 0 6px;color:#012a60">Usuário criado</h3>'+
+    '<p class="nota" style="margin:0 0 14px">Passe para '+nome+'. Ele troca a senha em Mais \u2192 Trocar minha senha.</p>'+
+    '<label>Login</label><input id="copiaLogin" readonly value="'+email+'">'+
+    '<label style="margin-top:12px">Senha temporária</label><input id="copiaSenha" readonly value="'+temp+'">'+
+    '<button type="button" id="botaoCopiarSenha" style="width:100%;margin-top:16px;padding:15px">Copiar login e senha</button>'+
+    '<button type="button" class="secundario" id="botaoFecharSenha" style="width:100%;margin-top:10px;padding:14px">Fechar</button></div>';
+  document.body.appendChild(folha);
+  document.getElementById("botaoFecharSenha").onclick=function(){ folha.remove(); };
+  document.getElementById("botaoCopiarSenha").onclick=async function(){
+    var texto="Precificação WKVE\nLogin: "+email+"\nSenha temporária: "+temp;
+    try { await navigator.clipboard.writeText(texto); this.innerText="Copiado \u2713"; }
+    catch(e){ var campo=document.getElementById("copiaSenha"); campo.select(); document.execCommand("copy"); this.innerText="Copiado \u2713"; }
+  };
+}
+
+// administrador edita qualquer usuario: tocar na pessoa abre as informacoes dela
+var __equipeOnline = [];
+var __carregarEquipeOriginal = carregarEquipeOnline;
+carregarEquipeOnline = async function(){
+  if (!ONLINE_SESSAO) return;
+  try {
+    var perfis=await onlineFetch("/rest/v1/perfis?select=id,nome,papel,email,whatsapp,cidades,ativo&order=nome",
+      {headers:onlineHeaders()});
+    __equipeOnline=perfis||[];
+    var el=document.getElementById("listaUsuarios");
+    if (!el) return;
+    el.innerHTML="<h3 style='margin:18px 0 8px;color:#012a60'>Equipe no app</h3>"+
+      "<p class='nota' style='margin:0 0 6px'>Toque numa pessoa para ver e editar.</p>"+
+      __equipeOnline.map(function(p){
+        var papel=p.papel==="administrador"?"Administrador":p.papel==="analista"?"Analista de viabilidade":p.papel==="gestor"?"Gestor":"Vendedor";
+        var extra=[p.whatsapp,(p.cidades||[]).join(", ")].filter(Boolean).join(" \u00b7 ");
+        return "<div onclick=\"editarUsuarioOnline('"+p.id+"')\" style='padding:14px 4px;border-bottom:1px solid #e7eef6;cursor:pointer;display:flex;align-items:center;gap:10px'>"+
+          "<div style='flex:1;min-width:0'><b>"+p.nome+"</b> <span style='color:#b98a1c;font-weight:700;font-size:12px;text-transform:uppercase'>"+papel+"</span>"+
+          "<div class='nota'>"+p.email+(extra?" \u00b7 "+extra:"")+(p.ativo===false?" \u00b7 desativado":"")+"</div></div>"+
+          "<span style='color:#9db2c8;font-size:22px'>\u203a</span></div>";
+      }).join("");
+  } catch(e){ console.warn("equipe",e); }
+};
+function editarUsuarioOnline(id){
+  var p=__equipeOnline.filter(function(x){ return String(x.id)===String(id); })[0];
+  if (!p) return;
+  document.getElementById("usrNome").value=p.nome||"";
+  document.getElementById("usrEmail").value=p.email||"";
+  document.getElementById("usrEmail").readOnly=true;
+  document.getElementById("usrPerfil").value=p.papel==="administrador"?"admin":p.papel;
+  document.getElementById("usrTelefone").value=p.whatsapp||"";
+  document.getElementById("usrCidade").value=(p.cidades||[]).join(", ");
+  document.getElementById("usrEditandoId").value="online:"+p.id;
+  document.getElementById("formUsuario").style.display="";
+  ajustarCamposUsuario();
+  var nota=document.getElementById("notaFormUsuario");
+  if (nota) nota.innerText="Editando "+p.nome+". O e-mail é o login e não muda. Para desativar, troque o perfil ou avise o administrador do banco.";
+  document.getElementById("formUsuario").scrollIntoView({behavior:"smooth"});
+}
+var __salvarEditarOnline = salvarUsuarioClick;
+salvarUsuarioClick = async function(){
+  var editando=document.getElementById("usrEditandoId").value;
+  if (editando.indexOf("online:")!==0) { await __salvarEditarOnline(); return; }
+  var id=editando.slice(7);
+  var nome=document.getElementById("usrNome").value.trim();
+  var perfil=document.getElementById("usrPerfil").value;
+  if (!nome) { alert("Informe o nome."); return; }
+  var admins=__equipeOnline.filter(function(x){ return x.papel==="administrador" && x.ativo!==false; });
+  var alvo=__equipeOnline.filter(function(x){ return String(x.id)===String(id); })[0];
+  if (alvo && alvo.papel==="administrador" && perfil!=="admin" && admins.length<=1) {
+    alert("Não dá para rebaixar o único administrador ativo."); return;
+  }
+  try {
+    await onlineFetch("/rest/v1/perfis?id=eq."+id,{method:"PATCH",
+      headers:onlineHeaders({"Prefer":"return=minimal"}),
+      body:JSON.stringify({nome:nome,papel:perfil==="admin"?"administrador":perfil,
+        whatsapp:document.getElementById("usrTelefone").value.trim()||null,
+        cidades:parseCidades(document.getElementById("usrCidade").value)})});
+    limparFormUsuario();
+    document.getElementById("usrEmail").readOnly=false;
+    document.getElementById("formUsuario").style.display="none";
+    await carregarEquipeOnline();
+    alert("Usuário atualizado.");
+  } catch(e){ alert("Não consegui salvar: "+e.message); }
+};
+var __limparFormOriginal = limparFormUsuario;
+limparFormUsuario = function(){
+  __limparFormOriginal();
+  document.getElementById("usrEmail").readOnly=false;
+  ajustarCamposUsuario();
+};
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
