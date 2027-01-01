@@ -1,6 +1,6 @@
 // Service worker enxuto: app abre rápido e funciona offline na tela;
 // dados compartilhados vêm do banco online (nunca do cache).
-const CACHE = "precificacao-wkve-v12";
+const CACHE = "precificacao-wkve-v13";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./index.html", "./manifest.json", "./icone.svg"])));
   self.skipWaiting();
