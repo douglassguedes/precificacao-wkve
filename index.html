@@ -2,8 +2,6 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#003492">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#003492">
 <meta name="mobile-web-app-capable" content="yes">
@@ -87,6 +85,8 @@
   .etapa.atual { color:#7a5410; font-weight:bold; } .etapa.atual .bola { background:#e5b934; color:#012a60; }
   .etapa.erro { color:#c0392b; font-weight:bold; } .etapa.erro .bola { background:#c0392b; color:#fff; }
 </style>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#003492">
 </head>
 <body>
 
@@ -182,6 +182,7 @@
         <button class="secundario" id="menuPrecos" onclick="trocarAba('precos')" style="padding:14px;display:none">Preços de Link</button>
         <button class="secundario" id="menuUsuarios" onclick="trocarAba('usuarios')" style="padding:14px;display:none">Central de Usuários</button>
         <button class="secundario" id="menuFiscal" onclick="trocarAba('parametros')" style="padding:14px;display:none">Fiscal e Catálogo</button>
+        <button class="secundario" onclick="trocarMinhaSenhaOnline()" style="padding:14px">Trocar minha senha</button>
       </div>
       <div id="dashboardInicio" style="margin-top:22px;text-align:left"></div>
     </section>
@@ -4240,7 +4241,41 @@ mostrarTelaLogin = function(){
   document.getElementById("loginUsuario").placeholder = "Ex.: douglassguedes@gmail.com";
   document.getElementById("loginPin").placeholder = "Sua senha";
   document.getElementById("loginErro").innerText = "";
+  if (!document.getElementById("linkEsqueciSenha")) {
+    var a = document.createElement("a");
+    a.id = "linkEsqueciSenha"; a.href = "#"; a.innerText = "Esqueci minha senha";
+    a.style.display = "block"; a.style.marginTop = "12px"; a.style.textAlign = "center";
+    a.onclick = function(ev){ ev.preventDefault(); esqueciSenhaOnline(); };
+    document.getElementById("botaoLogin").after(a);
+  }
 };
+async function esqueciSenhaOnline(){
+  var email = document.getElementById("loginUsuario").value.trim();
+  var erro = document.getElementById("loginErro");
+  if (!email) { erro.innerText = "Digite seu e-mail acima e toque em Esqueci minha senha de novo."; return; }
+  try {
+    await onlineFetch("/auth/v1/recover", { method: "POST", headers: onlineHeaders(),
+      body: JSON.stringify({ email: email, redirect_to: "https://douglassguedes.github.io/precificacao-wkve/" }) });
+    erro.innerText = "Enviamos um link para " + email + ". Abra o e-mail e defina a nova senha.";
+  } catch(e) {
+    erro.innerText = /rate limit/i.test(e.message)
+      ? "Limite de e-mails atingido por agora. Tente de novo mais tarde ou avise o administrador."
+      : e.message;
+  }
+}
+async function trocarMinhaSenhaOnline(){
+  if (!ONLINE_SESSAO || !ONLINE_SESSAO.access_token) { alert("Entre primeiro para trocar a senha."); return; }
+  var nova = prompt("Nova senha (mínimo 6 caracteres):");
+  if (!nova) return;
+  if (nova.length < 6) { alert("A senha precisa de pelo menos 6 caracteres."); return; }
+  var confere = prompt("Repita a nova senha:");
+  if (confere !== nova) { alert("As senhas não conferem. Nada foi alterado."); return; }
+  try {
+    await onlineFetch("/auth/v1/user", { method: "PUT", headers: onlineHeaders(),
+      body: JSON.stringify({ password: nova }) });
+    alert("Senha alterada. Use a nova senha no próximo acesso.");
+  } catch(e) { alert("Não consegui alterar: " + e.message); }
+}
 entrarClick = async function(){
   var erro = document.getElementById("loginErro");
   var email = document.getElementById("loginUsuario").value.trim();
@@ -4295,6 +4330,6 @@ sairClick = function(){
   } catch(e) { alert("Não consegui definir a senha: " + e.message); }
 })();
 </script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
 </html>
