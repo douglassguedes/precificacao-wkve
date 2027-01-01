@@ -4939,6 +4939,17 @@ trocarAba = function(aba){
   __trocarAbaDash(aba);
   if (aba==="inicio" && typeof renderDashboardInicio==="function") renderDashboardInicio();
 };
+
+// perfil viabilidade desativado por enquanto (decisao do Douglas)
+(function(){
+  var sel=document.getElementById("usrPerfil");
+  if (sel) Array.from(sel.options).forEach(function(o){
+    if (o.value==="analista") { o.disabled=true; o.text="Analista de viabilidade (em breve)"; }
+  });
+  document.querySelectorAll("#folhaMais button").forEach(function(b){
+    if (b.innerText==="Viabilidade") b.style.display="none";
+  });
+})();
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
