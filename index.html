@@ -189,6 +189,8 @@
   #abaSalvas td,#abaSalvas th{word-break:break-word;overflow-wrap:anywhere}
   #menuPrincipal{max-width:760px;margin-left:auto;margin-right:auto}
   #telaLogin{display:none}
+
+  @media(max-width:640px){#abaSalvas table,#abaSalvas tbody,#abaSalvas tr,#abaSalvas td{display:block;width:100%}#abaSalvas tr{border-bottom:1px solid #e7eef6;padding:10px 0}#abaSalvas th{display:none}#abaSalvas td{border:0;padding:4px 0}}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:8px;border-bottom:1px solid #e3ebf4;text-align:left;vertical-align:middle}
 </style>
@@ -473,7 +475,7 @@
     <input id="arquivoBackup" type="file" accept=".json,application/json" style="display:none" onchange="importarBackup(this)">
     <p class="nota">As negociações, os parâmetros e os usuários ficam salvos neste aparelho/navegador. O backup (arquivo .json) serve para levar tudo para outro celular ou computador, ou guardar uma cópia de segurança. Guarde o backup com cuidado: ele inclui os usuários cadastrados.</p>
     <div id="listaSalvas"></div>
-    <p class="nota">Clique em “Abrir” para ver toda a negociação em outra tela, com endereço, DRE resumida, margem, lucro esperado e proposta.</p>
+    <p class="nota">Toque em Abrir para ver a proposta.</p>
   </section>
   </div>
 
@@ -2683,7 +2685,7 @@ var AJUDA_GUIA = [
   ["Prazo do contrato", "Tempo de fidelidade. Prazo maior, mensalidade menor: 24 e 36 meses têm desconto sobre 12."],
   ["SLA", "Nível de garantia do serviço. Padrão: 99,5% de disponibilidade. Avançado: 99,9%, atendimento mais rápido. Premium: 99,95%, atendimento prioritário. SLA maior aumenta o preço."],
   ["Taxa de instalação — como cobrar?", "Embutida: diluída na mensalidade, cliente não paga nada na entrada. À vista: paga tudo na instalação. Parcelada: divide em parcelas mensais. Isenta: WKVE assume o custo."],
-  ["Valor da taxa", "Automática: custo do projeto + 40% de margem. Manual: você digita o valor negociado. Taxa manual muito baixa pode deixar a instalação no prejuízo."],
+  ["Valor da taxa", "Automática calcula a taxa pela instalação. Manual: você digita o valor negociado."],
   ["Extras mensais", "Serviços cobrados todo mês junto com a mensalidade: IP fixo, bloco de IPs, BGP, firewall gerenciado e monitoramento. Toque só no que o cliente pediu."],
   ["Desconto do vendedor", "Desconto sobre a mensalidade. Acima do limite sem aprovação, o sistema exige justificativa e nome do supervisor para salvar."],
   ["Confira antes de calcular", "Confira se está tudo certo. Voltando um passo você corrige sem perder o que já preencheu."]
@@ -3515,7 +3517,7 @@ function salvarViabilidade(){
   }
   var s = {
     id: Date.now() + Math.floor(Math.random() * 100000),
-    numero: proximoNumeroViabilidade(lista),
+    codigo: proximoNumeroViabilidade(lista),
     status: "nova",
     vendedorId: USUARIO_ATUAL.id, vendedorNome: USUARIO_ATUAL.nome,
     cliente: d.cliente, contato: d.contato, telefone: d.telefone,
@@ -3529,7 +3531,7 @@ function salvarViabilidade(){
   lista.push(s);
   gravarViabilidades(lista);
   atualizarBadgeViabilidades();
-  alert("Solicitação " + s.numero + " enviada para o analista de viabilidade.");
+  alert("Solicitação " + s.codigo + " enviada para o analista de viabilidade.");
   abrirViabilidade(s.id);
 }
 
@@ -4290,7 +4292,7 @@ async function onlineEnviarViabilidades(){
   var lista = lerViabilidades();
   for (var i = 0; i < lista.length; i++) {
     var s = lista[i];
-    var corpo = { numero: s.numero || null, vendedor_id: s.vendedorId,
+    var corpo = { numero: s.codigo || s.numero || null, vendedor_id: s.vendedorId,
       cliente: s.cliente || null, cidade: s.cidade || null, estado: s.estado || null,
       produto: s.produto || null, velocidade: Number(s.velocidade) || null,
       status: s.status || "nova", urgencia: s.urgencia || "Normal",
@@ -4950,6 +4952,62 @@ trocarAba = function(aba){
     if (b.innerText==="Viabilidade") b.style.display="none";
   });
 })();
+
+// bateria 2: push resiliente, sem duplicar, perfil depois lembrado
+var __enviarNegsOriginal = onlineEnviarNegociacoes;
+onlineEnviarNegociacoes = async function(){
+  if (!ONLINE_SESSAO || !USUARIO_ATUAL) return;
+  var lista=listarSimulacoes();
+  for (var i=0;i<lista.length;i++){
+    var s=lista[i]; var dono=donoDaSimulacao(s) || USUARIO_ATUAL.id;
+    if (!ehAdmin() && String(dono)!==String(USUARIO_ATUAL.id)) continue;
+    try{
+      var corpo={vendedor_id:dono,cliente:s.cliente||null,produto:s.produto||null,
+        velocidade:String(s.velocidade||""),mensalidade:s.mensalidade||null,
+        status:s.status||"em negociação",validade:s.validadeISO||null,
+        dados:Object.assign({},s,{onlineId:s.onlineId||null}),atualizado_em:new Date().toISOString()};
+      if (s.onlineId){
+        await onlineFetch("/rest/v1/negociacoes?id=eq."+s.onlineId,{method:"PATCH",
+          headers:onlineHeaders({"Prefer":"return=minimal"}),body:JSON.stringify(corpo)});
+      } else {
+        var criado=await onlineFetch("/rest/v1/negociacoes",{method:"POST",
+          headers:onlineHeaders({"Prefer":"return=representation"}),body:JSON.stringify(corpo)});
+        if (criado&&criado[0]){ s.onlineId=criado[0].id;
+          await onlineFetch("/rest/v1/negociacoes?id=eq."+s.onlineId,{method:"PATCH",
+            headers:onlineHeaders({"Prefer":"return=minimal"}),
+            body:JSON.stringify({dados:Object.assign({},s,{onlineId:s.onlineId})})}); }
+      }
+    }catch(e){ console.warn("neg",e); avisoSync(); }
+  }
+  localStorage.setItem("PRECIFICACAO_WKVE_SIMULACOES",JSON.stringify(lista));
+};
+var __enviarViabsOriginal = onlineEnviarViabilidades;
+onlineEnviarViabilidades = async function(){
+  if (!ONLINE_SESSAO || !USUARIO_ATUAL) return;
+  var lista=lerViabilidades();
+  for (var i=0;i<lista.length;i++){
+    var s=lista[i];
+    if (!s.onlineId && String(s.vendedorId)!==String(USUARIO_ATUAL.id)) continue;
+    try{
+      var corpo={numero:s.codigo||s.numero||null,vendedor_id:s.vendedorId,cliente:s.cliente||null,
+        cidade:s.cidade||null,estado:s.estado||null,produto:s.produto||null,
+        velocidade:Number(s.velocidade)||null,status:s.status||"nova",urgencia:s.urgencia||"Normal",
+        dados:Object.assign({},s,{onlineId:s.onlineId||null}),atualizado_em:new Date().toISOString()};
+      if (s.onlineId){
+        await onlineFetch("/rest/v1/viabilidades?id=eq."+s.onlineId,{method:"PATCH",
+          headers:onlineHeaders({"Prefer":"return=minimal"}),body:JSON.stringify(corpo)});
+      } else {
+        var criado=await onlineFetch("/rest/v1/viabilidades",{method:"POST",
+          headers:onlineHeaders({"Prefer":"return=representation"}),body:JSON.stringify(corpo)});
+        if (criado&&criado[0]){ s.onlineId=criado[0].id;
+          await onlineFetch("/rest/v1/viabilidades?id=eq."+s.onlineId,{method:"PATCH",
+            headers:onlineHeaders({"Prefer":"return=minimal"}),
+            body:JSON.stringify({dados:Object.assign({},s,{onlineId:s.onlineId})})}); }
+      }
+    }catch(e){ console.warn("viab",e); avisoSync(); }
+  }
+  localStorage.setItem("PRECIFICACAO_WKVE_VIABILIDADES",JSON.stringify(lista));
+};
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
