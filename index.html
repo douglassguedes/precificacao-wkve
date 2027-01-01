@@ -4867,6 +4867,32 @@ async function alternarAtivoUsuario(){
     alert(novoAtivo ? "Acesso reativado." : "Acesso desativado.");
   } catch(e){ alert("Não consegui: "+e.message); }
 }
+
+// criar usuario pelo servidor: ja nasce confirmado, sem e-mail de confirmacao
+var __salvarCriarServidor = salvarUsuarioClick;
+salvarUsuarioClick = async function(){
+  var editando=document.getElementById("usrEditandoId").value;
+  if (editando || !ONLINE_SESSAO) { await __salvarCriarServidor(); return; }
+  var nome=document.getElementById("usrNome").value.trim();
+  var email=document.getElementById("usrEmail").value.trim().toLowerCase();
+  var perfil=document.getElementById("usrPerfil").value;
+  if (!nome || !email || email.indexOf("@")<0) { alert("Informe nome e e-mail válido."); return; }
+  var temp=(document.getElementById("usrNovaSenha")||{}).value || senhaTemporaria();
+  try {
+    var resp=await fetch(SUPABASE_URL+"/functions/v1/admin-usuarios",{method:"POST",
+      headers:onlineHeaders({"Content-Type":"application/json"}),
+      body:JSON.stringify({acao:"criar",nome:nome,email:email,senha:temp,
+        papel:perfil==="admin"?"administrador":perfil,
+        whatsapp:document.getElementById("usrTelefone").value.trim()||null,
+        cidades:parseCidades(document.getElementById("usrCidade").value)})});
+    var dados=await resp.json().catch(function(){ return {}; });
+    if (!resp.ok) { alert("Não consegui criar: "+(dados.erro||resp.status)); return; }
+    limparFormUsuario();
+    document.getElementById("formUsuario").style.display="none";
+    mostrarSenhaTemporaria(nome,email,temp);
+    carregarEquipeOnline();
+  } catch(e){ alert("Não consegui criar: "+e.message); }
+};
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
