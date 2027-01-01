@@ -184,6 +184,11 @@
   #folhaMais .cartao{background:#fff;width:100%;max-width:760px;margin:0 auto;border-radius:24px 24px 0 0;padding:14px 20px calc(18px + env(safe-area-inset-bottom));animation:entrarTela .3s ease both}
   #folhaMais button{display:block;width:100%;text-align:left;background:transparent;color:#1c2b3a;border:0;border-bottom:1px solid #e7eef6;border-radius:0;padding:16px 4px;margin:0;font-size:16px;font-weight:600}
   #folhaMais button:last-child{border-bottom:0;color:#c0392b}
+
+  #abaSalvas table{table-layout:fixed;width:100%}
+  #abaSalvas td,#abaSalvas th{word-break:break-word;overflow-wrap:anywhere}
+  #menuPrincipal{max-width:760px;margin-left:auto;margin-right:auto}
+  #telaLogin{display:none}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:8px;border-bottom:1px solid #e3ebf4;text-align:left;vertical-align:middle}
 </style>
@@ -541,9 +546,11 @@ var __persistenciaOK = (function () {
     return true;
   } catch (e) { return false; }
 })();
+var __propsSingleton = null;
 var PropertiesService = {
   getScriptProperties: function () {
-    return {
+    if (__propsSingleton) return __propsSingleton;
+    __propsSingleton = {
       getProperty: function (chave) {
         if (__persistenciaOK) {
           try { return localStorage.getItem(chave); } catch (e) {}
@@ -562,6 +569,7 @@ var PropertiesService = {
         if (__persistenciaOK) { try { localStorage.removeItem(chave); } catch (e) {} }
       }
     };
+    return __propsSingleton;
   }
 };
 function __criarRunner(sucesso, falha) {
@@ -4892,6 +4900,44 @@ salvarUsuarioClick = async function(){
     mostrarSenhaTemporaria(nome,email,temp);
     carregarEquipeOnline();
   } catch(e){ alert("Não consegui criar: "+e.message); }
+};
+
+// correcoes da bateria de testes
+(function(){
+  // perfil/papel unificados + Ver como so administrador de verdade
+  var real = PAPEL_REAL || (USUARIO_ATUAL && (USUARIO_ATUAL.perfil || USUARIO_ATUAL.papel));
+  document.body.classList.toggle("eh-administrador", real==="admin");
+})();
+var __aplicarModoOriginal = aplicarModoPerfil;
+aplicarModoPerfil = function(){
+  if (USUARIO_ATUAL && !USUARIO_ATUAL.papel) USUARIO_ATUAL.papel = USUARIO_ATUAL.perfil;
+  if (USUARIO_ATUAL && !USUARIO_ATUAL.perfil) USUARIO_ATUAL.perfil = USUARIO_ATUAL.papel;
+  __aplicarModoOriginal();
+  var real = PAPEL_REAL || (USUARIO_ATUAL && USUARIO_ATUAL.perfil);
+  document.body.classList.toggle("eh-administrador", real==="admin");
+  var titulo=document.getElementById("verComoTitulo");
+  if (titulo) { titulo.style.display = real==="admin" ? "" : "none";
+    if (titulo.nextSibling) titulo.nextSibling.style.display = real==="admin" ? "grid" : "none"; }
+};
+var __verComoOriginal = verComo;
+verComo = function(papel){
+  if (!USUARIO_ATUAL) return;
+  if (!PAPEL_REAL) PAPEL_REAL = USUARIO_ATUAL.perfil || USUARIO_ATUAL.papel;
+  if (PAPEL_REAL !== "admin") return;
+  USUARIO_ATUAL.perfil = papel; USUARIO_ATUAL.papel = papel;
+  fecharFolhaMais(); entrarNoApp(USUARIO_ATUAL); mostrarFaixaVerComo(papel);
+};
+voltarAdministrador = function(){
+  if (!USUARIO_ATUAL || !PAPEL_REAL) return;
+  USUARIO_ATUAL.perfil = PAPEL_REAL; USUARIO_ATUAL.papel = PAPEL_REAL;
+  var faixa=document.getElementById("faixaVerComo"); if(faixa) faixa.remove();
+  entrarNoApp(USUARIO_ATUAL);
+};
+// dashboard sempre atual ao voltar ao inicio
+var __trocarAbaDash = trocarAba;
+trocarAba = function(aba){
+  __trocarAbaDash(aba);
+  if (aba==="inicio" && typeof renderInicio==="function") renderInicio();
 };
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
