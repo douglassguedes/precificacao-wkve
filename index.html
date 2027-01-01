@@ -4808,6 +4808,20 @@ abrirFolhaMais = function(){
   var titulo=document.getElementById("verComoTitulo");
   if (titulo && titulo.nextSibling) titulo.nextSibling.style.display=mostrar?"grid":"none";
 };
+
+// cada perfil ve so o seu modo
+function aplicarModoPerfil(){
+  if (!USUARIO_ATUAL) return;
+  var papel=USUARIO_ATUAL.papel;
+  var mostrar=function(id,sim){ var el=document.getElementById(id); if(el) el.style.display=sim?"":"none"; };
+  mostrar("tabInicio", papel!=="analista");
+  mostrar("tabSimulador", papel!=="analista");
+  mostrar("tabSalvas", papel!=="analista");
+  mostrar("tabViabilidades", true);
+  mostrar("tabMais", true);
+}
+var __entrarModo = entrarNoApp;
+entrarNoApp = function(u){ __entrarModo(u); aplicarModoPerfil(); };
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
