@@ -1857,8 +1857,7 @@ function exportarPDF(){
     "<tr><td>Validade</td><td>15 dias · Reajuste anual: IPCA</td></tr></table>" +
     "<p>Próximos passos: aprove a proposta, agendamos a visita técnica e depois a instalação.</p>" +
     "<p>WKVE Telecom · 30 anos conectando você ao mundo</p>" +
-    "<script>window.onload=function(){window.print();}<\/script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>
-</body></html>");
+    "<script>window.onload=function(){window.print();}<\/script></body></html>");
   w.document.close();
 }
 function abrirOutlook(){
@@ -4293,5 +4292,6 @@ sairClick = function(){
   } catch(e) { alert("Não consegui definir a senha: " + e.message); }
 })();
 </script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>
 </body>
 </html>
