@@ -477,7 +477,7 @@
       <div><label>Usuário (login)</label><input id="usrLogin" placeholder="Ex.: maria"></div>
       <div><label>Perfil</label><select id="usrPerfil"><option value="vendedor">Vendedor</option><option value="analista">Analista de viabilidade</option><option value="gestor">Gestor</option><option value="admin">Administrador</option></select></div>
       <div><label>PIN (4 a 6 dígitos)</label><input id="usrPin" type="password" inputmode="numeric" placeholder="Novo usuário: obrigatório · Editar: vazio mantém"></div>
-      <div><label>WhatsApp do vendedor</label><input id="usrTelefone" type="tel" placeholder="(33) 99999-9999"></div>
+      <div><label>WhatsApp</label><input id="usrTelefone" type="tel" placeholder="(33) 99999-9999"></div>
       <div><label>E-mail</label><input id="usrEmail" type="email" placeholder="vendedor@wkve.com.br"></div>
       <div><label>Cidades de atuação (separadas por vírgula)</label><input id="usrCidade" placeholder="Ex.: Governador Valadares, Ipatinga, Teófilo Otoni"></div>
     </div>
@@ -4445,6 +4445,87 @@ trocarSecao = function(id){
   else if (prox) prox.onclick = function(){ passoSimulador(1); };
 };
 trocarSecao(SECAO_ATUAL || "secProjeto");
+
+// ---------- Central inteligente: campos por perfil, cadastro online real ----------
+function campoUsuario(id){ var el=document.getElementById(id); return el && el.closest ? el.closest("div") : null; }
+function ajustarCamposUsuario(){
+  var perfil = document.getElementById("usrPerfil").value;
+  ["usrLogin","usrPin"].forEach(function(id){ var c=campoUsuario(id); if(c) c.style.display="none"; });
+  var tel=campoUsuario("usrTelefone"), cid=campoUsuario("usrCidade");
+  if (tel) tel.style.display = (perfil==="vendedor"||perfil==="analista") ? "" : "none";
+  if (cid) cid.style.display = perfil==="vendedor" ? "" : "none";
+  var nota=document.getElementById("notaFormUsuario");
+  if (!nota) {
+    nota=document.createElement("p"); nota.id="notaFormUsuario"; nota.className="nota";
+    document.getElementById("formUsuario").appendChild(nota);
+  }
+  nota.innerText = perfil==="vendedor" ? "Vendedor: WhatsApp e cidades de atuação entram na proposta e no aviso de área."
+    : perfil==="analista" ? "Analista: só nome, e-mail e WhatsApp. Ele só vê as viabilidades."
+    : perfil==="gestor" ? "Gestor: só nome e e-mail. Ele precifica e vê tudo, sem gerenciar usuários."
+    : "Administrador: só nome e e-mail. Acesso total.";
+}
+document.getElementById("usrPerfil").addEventListener("change", ajustarCamposUsuario);
+ajustarCamposUsuario();
+var __editarUsuarioOriginal = editarUsuario;
+editarUsuario = function(id){
+  __editarUsuarioOriginal(id);
+  document.getElementById("formUsuario").style.display="";
+  ajustarCamposUsuario();
+};
+function senhaTemporaria(){
+  var chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  var out=""; for(var i=0;i<10;i++) out+=chars[Math.floor(Math.random()*chars.length)];
+  return out;
+}
+var __salvarUsuarioOriginal = salvarUsuarioClick;
+salvarUsuarioClick = async function(){
+  var editando=document.getElementById("usrEditandoId").value;
+  var email=document.getElementById("usrEmail").value.trim().toLowerCase();
+  document.getElementById("usrLogin").value=email;
+  if (!document.getElementById("usrPin").value) document.getElementById("usrPin").value="1234";
+  if (editando || !ONLINE_SESSAO) { await __salvarUsuarioOriginal(); ajustarCamposUsuario(); return; }
+  var nome=document.getElementById("usrNome").value.trim();
+  var perfil=document.getElementById("usrPerfil").value;
+  if (!nome || !email || email.indexOf("@")<0) { alert("Informe nome e e-mail válido. O e-mail é o login."); return; }
+  var papel = perfil==="admin" ? "administrador" : perfil;
+  var temp = senhaTemporaria();
+  try {
+    var cadastro = await onlineFetch("/auth/v1/signup",{method:"POST",headers:onlineHeaders(),
+      body:JSON.stringify({email:email,password:temp})});
+    var uid = cadastro && (cadastro.id || (cadastro.user && cadastro.user.id));
+    if (!uid) { alert("Conta criada, mas aguardando confirmação de e-mail. Avise a pessoa para confirmar e depois cadastre de novo aqui."); return; }
+    await onlineFetch("/rest/v1/perfis",{method:"POST",headers:onlineHeaders({"Prefer":"return=minimal"}),
+      body:JSON.stringify({id:uid,nome:nome,papel:papel,email:email,
+        whatsapp:document.getElementById("usrTelefone").value.trim()||null,
+        cidades:parseCidades(document.getElementById("usrCidade").value),ativo:true})});
+    await __salvarUsuarioOriginal();
+    alert("Usuário criado. Passe para "+nome+":\nLogin: "+email+"\nSenha temporária: "+temp+"\nEle troca a senha no menu, em Senha.");
+    carregarEquipeOnline();
+  } catch(e) {
+    alert(/already|registered|exists/i.test(e.message)
+      ? "Esse e-mail já tem conta. Se a pessoa já entrou uma vez, peça para ela usar Esqueci minha senha."
+      : "Não consegui criar: "+e.message);
+  }
+  ajustarCamposUsuario();
+};
+async function carregarEquipeOnline(){
+  if (!ONLINE_SESSAO) return;
+  try {
+    var perfis=await onlineFetch("/rest/v1/perfis?select=nome,papel,email,whatsapp,cidades,ativo&order=nome",
+      {headers:onlineHeaders()});
+    var el=document.getElementById("listaUsuarios");
+    if (!el || !perfis) return;
+    el.innerHTML="<h3 style='margin:18px 0 8px;color:#012a60'>Equipe no app</h3>"+perfis.map(function(p){
+      var papel=p.papel==="administrador"?"Administrador":p.papel==="analista"?"Analista de viabilidade":p.papel==="gestor"?"Gestor":"Vendedor";
+      var extra=[p.whatsapp,(p.cidades||[]).join(", ")].filter(Boolean).join(" · ");
+      return "<div style='padding:14px 4px;border-bottom:1px solid #e7eef6'>"+
+        "<b>"+p.nome+"</b> <span style='color:#b98a1c;font-weight:700;font-size:12px;text-transform:uppercase'>"+papel+"</span>"+
+        "<div class='nota'>"+p.email+(extra?" · "+extra:"")+(p.ativo===false?" · desativado":"")+"</div></div>";
+    }).join("");
+  } catch(e){ console.warn("equipe",e); }
+}
+var __trocarAbaCentral = trocarAba;
+trocarAba = function(aba){ __trocarAbaCentral(aba); if (aba==="usuarios") { ajustarCamposUsuario(); carregarEquipeOnline(); } };
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
