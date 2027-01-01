@@ -5038,6 +5038,18 @@ renderDashboardInicio = function(){
       var sub=card.querySelector(".dash-sub"); if(sub) sub.innerText=aprov+" aprovada(s)"; }
   });
 };
+
+// Ver como: administrador e admin sao o mesmo papel
+verComo = function(papel){
+  if (!USUARIO_ATUAL) return;
+  var atual = USUARIO_ATUAL.perfil || USUARIO_ATUAL.papel;
+  if (atual==="administrador") atual="admin";
+  if (!PAPEL_REAL || PAPEL_REAL==="administrador") PAPEL_REAL = (PAPEL_REAL==="administrador" ? "admin" : atual);
+  if (PAPEL_REAL !== "admin") { alert("Ver como é só para administrador."); return; }
+  USUARIO_ATUAL.perfil = papel; USUARIO_ATUAL.papel = papel;
+  fecharFolhaMais(); entrarNoApp(USUARIO_ATUAL); mostrarFaixaVerComo(papel);
+  trocarAba(papel==="analista" ? "viabilidades" : "inicio");
+};
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
