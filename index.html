@@ -1717,7 +1717,7 @@ function mostrar(r, p){
     "Taxa de instalação: " + BRL(r.taxa) + " · Total do contrato: " + BRL(r.totalContrato) +
     " · Margem: " + PCT(r.margem) + " · Payback: mês " + (r.payback || "—") + "<br>Impostos: " + r.impostos.detalhe + " (" + PCT(r.impostos.total) + ")" +
     ((r.ajusteOperacao || 0) > 0.005 ? "<br>Mensalidade ajustada para cobrir o custo de operação (tabela: " + BRL(r.mensalidadeTabela) + " → ajustada: " + BRL(r.mensalidadeTotal) + ")" : "");
-  document.getElementById("kitInfo").innerHTML = "Cenário: <b>" + r.instalacao.cenario + "</b> · Faixa: <b>" + r.instalacao.faixa + "</b> · " + (r.instalacao.taxaManual ? "Taxa manual: <b>" + BRL(r.taxa) + "</b>" : "Taxa = custo + 40%");
+  document.getElementById("kitInfo").innerHTML = "Cenário: <b>" + r.instalacao.cenario + "</b> · Faixa: <b>" + r.instalacao.faixa + "</b> · " + (r.instalacao.taxaManual ? "Taxa manual: <b>" + BRL(r.taxa) + "</b>" : "Taxa automática");
   renderTabelaKit(r);
   document.getElementById("custoProjeto").innerHTML = "<b>Custo do projeto: " + BRL(r.instalacao.custoProjeto) + " · Taxa de instalação: " + BRL(r.taxa) + "</b>";
   // Comparativo
@@ -2764,7 +2764,7 @@ function renderGuia(){
         ? "<label>Nº de parcelas</label><input id='gParcelas' type='number' min='1' value='" + GUIA.numParcelas + "'>" : "") +
       "<label>Valor da taxa</label><div>" +
       guiaChips("modoTaxa", [{valor:"Automatica"},{valor:"Manual"}],
-        function(o){ return o.valor === "Automatica" ? "Automática (custo + 40%)" : "Manual (eu digito)"; }) + "</div>" +
+        function(o){ return o.valor === "Automatica" ? "Automática" : "Manual (eu digito)"; }) + "</div>" +
       (GUIA.modoTaxa === "Manual"
         ? "<label>Taxa manual (R$)</label><input id='gTaxaManual' type='number' step='0.01' min='0' value='" + GUIA.taxaManual + "' placeholder='0,00'>" : "");
   } else if (GUIA_PASSO === 7) {
@@ -5007,6 +5007,36 @@ onlineEnviarViabilidades = async function(){
     }catch(e){ console.warn("viab",e); avisoSync(); }
   }
   localStorage.setItem("PRECIFICACAO_WKVE_VIABILIDADES",JSON.stringify(lista));
+};
+
+// bateria 3: Salvas em cartoes, codigo SOL, dashboard coerente
+carregarSalvas = function(){
+  var lista=listarSimulacoes().filter(function(s){return podeVerSimulacao(USUARIO_ATUAL,s);});
+  var busca=(document.getElementById("filtroSalvas")||{}).value||"";
+  lista=lista.filter(function(s){return !busca||((s.cliente||"")+" "+(s.produto||"")).toLowerCase().indexOf(busca.toLowerCase())>=0;});
+  document.getElementById("listaSalvas").innerHTML=lista.length?lista.map(function(s){
+    return "<div style='background:#fff;border:1px solid #e7eef6;border-radius:16px;padding:14px;margin:10px 0'>"+
+    "<b>"+(s.cliente||"Sem cliente")+"</b><br><span style='color:#5b6b7c'>"+(s.produto||"")+" "+(s.velocidade||"")+" Mbps · "+BRL(s.mensalidade)+"/mês</span><br>"+
+    "<span style='color:#5b6b7c'>Validade "+(s.validade||"—")+"</span>"+
+    "<div style='display:flex;gap:8px;margin-top:10px;flex-wrap:wrap'><select onchange='trocarStatusRapido("+s.id+",this.value)' style='width:auto;flex:1'>"+
+    ["em negociação","aprovado","perdido","instalado"].map(function(st){return "<option"+(s.status===st?" selected":"")+">"+st+"</option>";}).join("")+
+    "</select><button onclick='abrirSimulacao("+s.id+")'>Abrir</button><button onclick='duplicarSimulacao("+s.id+")'>Duplicar</button></div></div>";
+  }).join(""):"<p class='nota'>Nenhuma negociação salva.</p>";
+  document.querySelectorAll("#abaSalvas .nota,#abaSalvas button").forEach(function(el){
+    if(/backup/i.test(el.innerText||"") && USUARIO_ATUAL && USUARIO_ATUAL.perfil==="vendedor") el.style.display="none";
+  });
+};
+var __dashOriginal3 = renderDashboardInicio;
+renderDashboardInicio = function(){
+  __dashOriginal3();
+  var lista=listarSimulacoes().filter(function(s){return podeVerSimulacao(USUARIO_ATUAL,s);});
+  var emNeg=lista.filter(function(s){return s.status==="em negociação";}).length;
+  var aprov=lista.filter(function(s){return s.status==="aprovado";}).length;
+  document.querySelectorAll("#dashboardInicio .dash-num").forEach(function(el){
+    var card=el.closest(".dash-card");
+    if(card && /Em negociação/.test(card.innerText)){ el.innerText=emNeg;
+      var sub=card.querySelector(".dash-sub"); if(sub) sub.innerText=aprov+" aprovada(s)"; }
+  });
 };
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
