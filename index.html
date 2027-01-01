@@ -4753,6 +4753,61 @@ salvarUsuarioClick = async function(){
   }
   await __salvarLoginOriginal();
 };
+
+// administrador ve o app como cada papel (vendedor, viabilidade, supervisor/gestor)
+var PAPEL_REAL = null;
+function verComo(papel){
+  if (!USUARIO_ATUAL) return;
+  if (!PAPEL_REAL) PAPEL_REAL = USUARIO_ATUAL.papel;
+  if (PAPEL_REAL !== "admin") return;
+  USUARIO_ATUAL.papel = papel;
+  fecharFolhaMais();
+  entrarNoApp(USUARIO_ATUAL);
+  mostrarFaixaVerComo(papel);
+}
+function voltarAdministrador(){
+  if (!USUARIO_ATUAL || !PAPEL_REAL) return;
+  USUARIO_ATUAL.papel = PAPEL_REAL;
+  var faixa=document.getElementById("faixaVerComo"); if(faixa) faixa.remove();
+  entrarNoApp(USUARIO_ATUAL);
+}
+function mostrarFaixaVerComo(papel){
+  var antiga=document.getElementById("faixaVerComo"); if(antiga) antiga.remove();
+  if (papel==="admin") return;
+  var nome=papel==="vendedor"?"Vendedor":papel==="analista"?"Viabilidade":"Supervisor";
+  var faixa=document.createElement("div"); faixa.id="faixaVerComo";
+  faixa.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:940;background:#012a60;color:#fff;border:1px solid #e5b934;border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 26px rgba(1,42,96,.35)";
+  faixa.innerHTML='<span style="flex:1;font-size:14px">Vendo como <b>'+nome+'</b></span>'+
+    '<button type="button" style="background:#e5b934;color:#012a60;border:0;border-radius:12px;padding:9px 14px;font-weight:700;margin:0">Voltar</button>';
+  faixa.querySelector("button").onclick=voltarAdministrador;
+  document.body.appendChild(faixa);
+}
+(function(){
+  var cartao=document.querySelector("#folhaMais .cartao");
+  if (!cartao || document.getElementById("verComoTitulo")) return;
+  var titulo=document.createElement("div"); titulo.id="verComoTitulo";
+  titulo.style.cssText="padding:14px 4px 4px;color:#6b7c8d;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em";
+  titulo.innerText="Ver como";
+  var linha=document.createElement("div");
+  linha.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 0 12px;border-bottom:1px solid #e7eef6";
+  [["admin","Administrador"],["vendedor","Vendedor"],["analista","Viabilidade"],["gestor","Supervisor"]].forEach(function(par){
+    var b=document.createElement("button"); b.type="button"; b.innerText=par[1];
+    b.style.cssText="border:1px solid #d7e2ee;border-radius:14px;padding:12px 6px;text-align:center;font-size:14px";
+    b.onclick=function(){ verComo(par[0]); };
+    linha.appendChild(b);
+  });
+  var sair=cartao.querySelector('[data-acao="sair"]');
+  cartao.insertBefore(titulo,sair); cartao.insertBefore(linha,sair);
+})();
+var __abrirFolhaOriginal = abrirFolhaMais;
+abrirFolhaMais = function(){
+  __abrirFolhaOriginal();
+  var real = PAPEL_REAL || (USUARIO_ATUAL && USUARIO_ATUAL.papel);
+  var mostrar = real==="admin";
+  ["verComoTitulo"].forEach(function(id){ var el=document.getElementById(id); if(el) el.style.display=mostrar?"":"none"; });
+  var titulo=document.getElementById("verComoTitulo");
+  if (titulo && titulo.nextSibling) titulo.nextSibling.style.display=mostrar?"grid":"none";
+};
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script>
 </body>
